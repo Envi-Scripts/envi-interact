@@ -6,7 +6,8 @@ Config.EnableDebugLine = false
 ShownNoti = false
 
 -- New Ox Target Option --
-Config.OxTargetEntities = false
+Config.OxTargetEntities = true
+Config.WhipTargetEntities = GetResourceState('whip_core') == 'started'
 
 function ShowText(label, state, options)
     if state == TextState and label == CurrentLabel then

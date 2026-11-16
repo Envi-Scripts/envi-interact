@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" preserveAspectRatio="none">
+  <path
+    fill="#ffffff"
+    stroke="#000000"
+    stroke-width="3"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+    d="M34 18 H166 Q182 18 182 34 V66 Q182 82 166 82 H118 L100 112 L82 82 H34 Q18 82 18 66 V34 Q18 18 34 18 Z"
+  />
+</svg>

@@ -154,7 +154,17 @@ function CreateNPC(pedData, interactionData)
         SetBlockingOfNonTemporaryEvents(ped, true)
         SetEntityInvincible(ped, true)
     end
-    if not Config.OxTargetEntities then
+    if Config.WhipTargetEntities then
+        exports['whip_core']:AddAction({
+            id = 'envi_interact:npc:' .. ped,
+            at = { entity = ped },
+            label = 'Talk',
+            reach = interactionData.distance or 2.0,
+            onSelect = function()
+                PedInteraction(ped, interactionData)
+            end
+        })
+    elseif not Config.OxTargetEntities then
         InteractionEntity(ped, {
             {
                 name = interactionData.menuID,
@@ -503,6 +513,17 @@ function InteractionPoint(position, data)
             print('No name provided for interaction point')
         end
     end
+end
+
+function RemoveInteractionPoint(name)
+    if not name or not interactionPoints[name] then return false end
+    interactionPoints[name] = nil
+    if currentPointData and currentPointData.name == name then
+        HideText()
+        lastPointData = nil
+        currentPointData = nil
+    end
+    return true
 end
 
 ---@param entity number - The ped to be used as the interaction point.
@@ -1227,6 +1248,7 @@ exports('CloseMenu', CloseMenu)
 exports('CloseAllMenus', CloseAllMenus)
 
 exports('InteractionPoint', InteractionPoint)
+exports('RemoveInteractionPoint', RemoveInteractionPoint)
 exports('InteractionEntity', InteractionEntity)
 exports('InteractionModel', InteractionModel)
 exports('InteractionGlobalVehicle', InteractionGlobalVehicle)

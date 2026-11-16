@@ -9,6 +9,7 @@ lua54 'yes'
  
 client_scripts {
 	'client/pedPersonality.lua',
+	'client/pedBubble.lua',
 	'client/client.lua',
 }
  
