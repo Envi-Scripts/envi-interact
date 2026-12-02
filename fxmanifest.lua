@@ -2,7 +2,7 @@ fx_version 'cerulean'
 
 author 'Envi-Scripts'
 description 'Interaction Library'
-version '1.2.7'
+version '1.3.0'
 
 game 'gta5'
 lua54 'yes'

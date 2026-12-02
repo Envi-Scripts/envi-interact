@@ -8,19 +8,8 @@ local DEFAULT_SPEECH_PARAMS = 'SPEECH_PARAMS_FORCE_NORMAL_CLEAR'
 local MAX_BUBBLE_DISTANCE = 35.0
 local CLOSE_BUBBLE_DISTANCE = 4.0
 local SCALE_AT_CLOSE = 1.05
-local SCALE_AT_FAR = 0.42
+local SCALE_AT_FAR = 0.72
 local HEAD_Z_OFFSET = 0.20
-local SCREEN_LEFT_OFFSET = 0.14
-
-local BUBBLE_PRESETS = {
-    default = { fill = '#ffffff', border = '#1a1a1a', text = '#141414' },
-    soft = { fill = '#f8f9fb', border = '#3d4451', text = '#1f2430' },
-    dark = { fill = '#25272c', border = '#5a6069', text = '#e8eaed' },
-    success = { fill = '#ecfdf3', border = '#067647', text = '#054f31' },
-    warning = { fill = '#fffaeb', border = '#b54708', text = '#7a2e0e' },
-    danger = { fill = '#fef3f2', border = '#b42318', text = '#7a271a' },
-    info = { fill = '#eff8ff', border = '#175cd3', text = '#1849a9' },
-}
 
 local function isHexColor(value)
     if type(value) ~= 'string' then return false end
@@ -31,19 +20,16 @@ end
 
 local function normalizeBubbleStyle(style)
     style = style or {}
-    local presetName = style.preset or 'default'
-    local preset = BUBBLE_PRESETS[presetName] or BUBBLE_PRESETS.default
-
     return {
-        preset = BUBBLE_PRESETS[presetName] and presetName or 'default',
-        fill = isHexColor(style.fill) and style.fill or preset.fill,
-        border = isHexColor(style.border) and style.border or preset.border,
-        textColor = isHexColor(style.textColor) and style.textColor or preset.text,
+        preset = style.preset or 'default',
+        fill = isHexColor(style.fill) and style.fill or nil,
+        border = isHexColor(style.border) and style.border or nil,
+        textColor = isHexColor(style.textColor) and style.textColor or nil,
     }
 end
 
 local function buildBubblePayload(data, x, y, scale)
-    local style = data.style or normalizeBubbleStyle({})
+    local style = data.style
     return {
         id = data.id,
         x = x,
@@ -66,12 +52,12 @@ local function resolveShowArgs(ped, textOrOpts, durationMs, bubbleType, style)
             text = opts.text,
             durationMs = opts.durationMs or opts.duration,
             bubbleType = opts.type or opts.bubbleType or 'speech',
-            style = normalizeBubbleStyle({
+            style = {
                 preset = opts.preset,
                 fill = opts.fill,
                 border = opts.border,
                 textColor = opts.textColor,
-            }),
+            },
             speech = opts.speech,
             speechParams = opts.speechParams,
         }
@@ -82,40 +68,13 @@ local function resolveShowArgs(ped, textOrOpts, durationMs, bubbleType, style)
         text = textOrOpts,
         durationMs = durationMs,
         bubbleType = bubbleType,
-        style = normalizeBubbleStyle(style or {}),
+        style = style,
     }
 end
 
 local function newBubbleId(prefix)
     nextBubbleId = nextBubbleId + 1
     return ('%s-%s'):format(prefix or 'bubble', nextBubbleId)
-end
-
-local function getCameraHorizontalRight()
-    local rot = GetGameplayCamRot(2)
-    local rad = math.rad(rot.z)
-    return vector3(-math.sin(rad), math.cos(rad), 0.0)
-end
-
-local function worldToScreen(x, y, z)
-    local onScreen, sx, sy = GetScreenCoordFromWorldCoord(x, y, z)
-    if onScreen and sx and sy then
-        return true, sx, sy
-    end
-
-    local ok, screenX, screenY = World3dToScreen2d(x, y, z)
-    if ok and screenX and screenY then
-        return true, screenX, screenY
-    end
-
-    return false, nil, nil
-end
-
-local function getBubbleAnchor(ped)
-    local head = GetPedBoneCoords(ped, HEAD_BONE, 0.0, 0.0, 0.0)
-    local anchor = vector3(head.x, head.y, head.z + HEAD_Z_OFFSET)
-    local camRight = getCameraHorizontalRight()
-    return anchor - (camRight * SCREEN_LEFT_OFFSET)
 end
 
 local function getDistanceScale(dist)
@@ -131,18 +90,19 @@ local function getDistanceScale(dist)
 end
 
 local function resolvePedBubbleScreen(ped)
-    if not DoesEntityExist(ped) or not IsEntityOnScreen(ped) then
+    if not IsEntityOnScreen(ped) then
         return false, nil, nil, nil
     end
 
-    local anchor = getBubbleAnchor(ped)
+    local head = GetPedBoneCoords(ped, HEAD_BONE, 0.0, 0.0, 0.0)
+    local anchor = vector3(head.x, head.y, head.z + HEAD_Z_OFFSET)
     local camCoords = GetGameplayCamCoord()
     local dist = #(camCoords - anchor)
     if dist > MAX_BUBBLE_DISTANCE then
         return false, nil, nil, nil
     end
 
-    local onScreen, sx, sy = worldToScreen(anchor.x, anchor.y, anchor.z)
+    local onScreen, sx, sy = GetScreenCoordFromWorldCoord(anchor.x, anchor.y, anchor.z)
     if not onScreen then
         return false, nil, nil, nil
     end
@@ -322,7 +282,7 @@ RegisterCommand('testpedbubbleui', function()
         text = 'Welcome back! 👋',
         durationMs = 8000,
         bubbleType = 'speech',
-        style = normalizeBubbleStyle({ preset = 'info' }),
+        style = { preset = 'info' },
     })
     lib.notify({
         title = 'Ped Bubble',
@@ -351,7 +311,3 @@ TriggerEvent('chat:addSuggestion', '/testpedbubblecolor', 'Test colored ped bubb
 TriggerEvent('chat:addSuggestion', '/testpedbubbleui', 'Test ped bubble UI at screen center')
 TriggerEvent('chat:addSuggestion', '/clearpedbubble', 'Clear all ped bubbles')
 
-CreateThread(function()
-    Wait(1000)
-    pushBubbleSync({})
-end)

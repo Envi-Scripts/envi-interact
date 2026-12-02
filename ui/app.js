@@ -1,44 +1,579 @@
-let i=0,typingComplete=!1,currentMenuID=null,keysBusy=!1,isTyping=!1,keysPressed={};$(function(){function v(e,t,n,s){let o=0;const r=e,d=W(r.length),l=s?s/r.length:d;isTyping=!0;function a(){if(o<r.length){const c=r.charAt(o);c===`
-`?$(n).append("<br>"):$(n).append(c),o++,setTimeout(a,l)}else isTyping=!1,t()}a()}function W(e){return e<=50?40:e<=100?30:20}function w(e){k(e)}function k(e){keysBusy=!1,i=0,typingComplete=!1,isTyping=!1,keysPressed={},$(".choice__menu").remove(),$(".bubble__chat--wrapper").remove(),$("body").fadeIn("150"),$("#container").append(`
-      <div class="choice__menu ${e.position}" data-choice-menu="${e.menuID}" style="display: none;">
+let i = 0;
+let typingComplete = false;
+let currentMenuID = null;
+let keysBusy = false;
+let isTyping = false;
+let keysPressed = {};
+
+$(function() {
+  function typeWriter(textParam, callback, element, totalDuration) {
+    let i = 0;
+    const text = textParam;
+    const baseDelay = calculateDynamicDelay(text.length);
+    const dynamicDelay = totalDuration ? (totalDuration / text.length) : baseDelay;
+    
+    isTyping = true;
+  
+    function type() {
+      if (i < text.length) {
+        const char = text.charAt(i);
+        if (char === '\n') {
+          $(element).append('<br>');
+        } else {
+          $(element).append(char);
+        }
+        
+        i++;
+        setTimeout(type, dynamicDelay);
+      } else {
+        isTyping = false;
+        callback();
+      }
+    }
+  
+    type();
+  }
+  
+  function calculateDynamicDelay(length) {
+    if (length <= 50) {
+        return 40;
+    } else if (length <= 100) {
+        return 30;
+    } else {
+        return 20;
+    }
+  };
+
+  function createChoiceMenu(data) {
+    if (currentMenuID) {
+     // $(`.choice__menu[data-choice-menu="${currentMenuID}"]`).fadeOut("150", function() {
+       // $(this).remove();
+        displayNewMenu(data);
+      //});
+    } else {
+      displayNewMenu(data);
+    }
+  }
+
+  function displayNewMenu(data) {
+    keysBusy = false;
+    i = 0;
+    typingComplete = false;
+    isTyping = false;
+    keysPressed = {};
+    
+    $(`.choice__menu`).remove();
+    $(`.bubble__chat--wrapper`).remove();
+
+    $("body").fadeIn("150");
+
+    $("#container").append(`
+      <div class="choice__menu ${data.position}" data-choice-menu="${data.menuID}" style="display: none;">
         <div class="choice__container">
           <div class="overlay"></div>
-          <div class="choice__title">${e.title}</div>
+          <div class="choice__title">${data.title}</div>
           <div class="option__wrapper">
-            ${e.options.map(t=>`
-              <div class="option__item ${e.speech?"disabled":""}" data-key="${t.key}" data-stay-open="${t.stayOpen}" data-close-all=${t.closeAll}>
-                <div class="option__key">${t.key}</div>
-                <div class="option__content">${t.label}</div>
+            ${data.options.map(option => `
+              <div class="option__item ${data.speech ? 'disabled' : ''}" data-key="${option.key}" data-stay-open="${option.stayOpen}" data-close-all=${option.closeAll}>
+                <div class="option__key">${option.key}</div>
+                <div class="option__content">${option.label}</div>
               </div>
-            `).join("")}
+            `).join('')}
           </div>
         </div>
       </div>
-    `),e.speech?($("#container").append(`
-        <div class="bubble__chat--wrapper" data-menu-id="${e.menuID}" style="display: none;">
+    `);
+
+    if (data.speech) {
+      $("#container").append(`
+        <div class="bubble__chat--wrapper" data-menu-id="${data.menuID}" style="display: none;">
           <div class="bubble__chat--container">
             <div class="overlay"></div>
-            <div class="bubble__chat--content" id="text-${e.menuID}"></div>
+            <div class="bubble__chat--content" id="text-${data.menuID}"></div>
           </div>
         </div>
-      `),$(`.bubble__chat--wrapper[data-menu-id="${e.menuID}"]`).fadeIn("150",function(){$(".option__item").addClass("disabled"),v(e.speech,()=>{typingComplete=!0,isTyping=!1,$(".option__item").removeClass("disabled"),$(".slider__wrapper").find(".slider").prop("disabled",!1).removeClass("locked"),$(".slider__wrapper").find(".slider__submit").prop("disabled",!1).removeClass("locked")},`#text-${e.menuID}`,e.duration)})):(typingComplete=!0,isTyping=!1),$(".choice__menu").fadeIn("150"),keysBusy=!1,$(".option__item").on("click",function(t){if(t.preventDefault(),isTyping||!typingComplete||$(this).hasClass("disabled")||keysBusy)return;keysBusy=!0;let n=$(this).data("stay-open"),s=$(this).data("close-all");n||($(".choice__menu").fadeOut("150"),$(document).off("keydown"),$(document).off("keyup"),keysBusy=!0);const o=String($(this).data("key"));console.log("Click handler: Looking for option with key:",o,"in options:",e.options.map(a=>a.key));const r=e.options.find(a=>a.key===o);if(!r){console.error("Option not found for key:",o,"Available keys:",e.options.map(a=>a.key));return}const d=r.speech,l=r.reaction;$.post("https://envi-interact/selectOption",JSON.stringify({menuID:e.menuID,key:o,selected:r.selected,speech:d,closeAll:s,stayOpen:n,reaction:l})),L(currentMenuID),currentMenuID=e.menuID,setTimeout(()=>{keysBusy=!1},1500)}),$(document).off("keydown").on("keydown",function(t){if(t.which===27){t.preventDefault(),e.onESC&&$.post("https://envi-interact/escPressed",JSON.stringify({menuID:e.menuID})),isTyping=!1,typingComplete=!1,b();return}if(isTyping){t.preventDefault();return}if(!typingComplete||keysBusy){t.preventDefault();return}const n=String.fromCharCode(t.which),s=e.options.find(o=>String(o.key)===n);if(s){if(keysPressed[n]){t.preventDefault();return}if(keysPressed[n]=!0,$(`.option__item[data-key="${s.key}"]`).hasClass("disabled")){t.preventDefault();return}if(isTyping){t.preventDefault();return}keysBusy=!0,setTimeout(()=>{keysBusy=!1},1500);const r=s.speech,d=s.reaction;t.preventDefault(),$(".option__item").removeClass("active");const l=$(`.option__item[data-key="${s.key}"]`).addClass("active");let a=l.data("stay-open"),c=l.data("close-all");a||($(".choice__menu").fadeOut("150"),$(document).off("keydown"),$(document).off("keyup"),keysBusy=!0),$.post("https://envi-interact/selectOption",JSON.stringify({menuID:e.menuID,key:s.key,selected:s.selected,speech:r,closeAll:c,stayOpen:a,reaction:d}))}}),$(document).off("keyup").on("keyup",function(t){const n=String.fromCharCode(t.which),s=e.options.find(o=>String(o.key)===n);keysPressed[n]=!1,s&&$(`.option__item[data-key="${s.key}"]`).removeClass("active")}),e.options.forEach(t=>{const n=`
-        <div class="option__item" data-key="${t.key}" data-stay-open="${t.stayOpen||!1}" data-close-all="${t.closeAll||!1}">
-          <div class="option__key">${t.key}</div>
-          <div class="option__label">${t.label}</div>
+      `);
+      $(`.bubble__chat--wrapper[data-menu-id="${data.menuID}"]`).fadeIn("150", function() {
+        $(".option__item").addClass('disabled');
+        
+        typeWriter(data.speech, () => {
+          typingComplete = true;
+          isTyping = false;
+          $(".option__item").removeClass('disabled');
+          $('.slider__wrapper').find(".slider").prop('disabled', false).removeClass('locked');
+          $('.slider__wrapper').find(".slider__submit").prop('disabled', false).removeClass('locked');
+        }, `#text-${data.menuID}`, data.duration);
+      });
+    }
+     else {
+      typingComplete = true;
+      isTyping = false;
+    };
+    $(".choice__menu").fadeIn("150");
+    keysBusy = false;
+    $(".option__item").on('click', function(e) {
+      e.preventDefault();
+      if (isTyping || !typingComplete || $(this).hasClass('disabled') || keysBusy) return;
+      keysBusy = true;
+      
+      let getStayOpen = $(this).data('stay-open');
+      let getCloseAll = $(this).data('close-all');
+
+      if (!getStayOpen) {
+        $(".choice__menu").fadeOut("150");
+        $(document).off('keydown');
+        $(document).off('keyup');
+        keysBusy = true;
+      }
+
+      const key = String($(this).data('key')); // makin sure key is a string
+      console.log('Click handler: Looking for option with key:', key, 'in options:', data.options.map(opt => opt.key));
+      const option = data.options.find(opt => opt.key === key);
+      if (!option) {
+        console.error('Option not found for key:', key, 'Available keys:', data.options.map(opt => opt.key));
+        return;
+      }
+      const speech = option.speech;
+      const reaction = option.reaction;
+
+      $.post('https://envi-interact/selectOption', JSON.stringify({
+        menuID: data.menuID,
+        key: key,
+        selected: option.selected,
+        speech: speech,
+        closeAll: getCloseAll,
+        stayOpen: getStayOpen,
+        reaction: reaction
+      }));
+
+      closeMenuInternal(currentMenuID);
+      currentMenuID = data.menuID;
+      setTimeout(() => {
+        keysBusy = false;
+      }, 1500);
+
+    });
+
+    $(document).off('keydown').on('keydown', function(e) {
+      if (e.which === 27) {
+        e.preventDefault();
+        if (data.onESC) {
+          $.post('https://envi-interact/escPressed', JSON.stringify({
+            menuID: data.menuID
+          }));
+        }
+        isTyping = false;
+        typingComplete = false;
+        closeAllMenus();
+        return;
+      }
+      
+      if (isTyping) {
+        e.preventDefault();
+        return;
+      }
+      
+      if (!typingComplete || keysBusy) {
+        e.preventDefault();
+        return;
+      }
+
+      const pressedKey = String.fromCharCode(e.which);
+      const option = data.options.find(opt => String(opt.key) === pressedKey);
+      
+      if (option) {
+        if (keysPressed[pressedKey]) {
+          e.preventDefault();
+          return;
+        }
+        
+        keysPressed[pressedKey] = true;
+        
+        const $item = $(`.option__item[data-key="${option.key}"]`);
+        if ($item.hasClass('disabled')) {
+          e.preventDefault();
+          return;
+        }
+        
+        if (isTyping) {
+          e.preventDefault();
+          return;
+        }
+        
+        keysBusy = true;
+        setTimeout(() => {
+          keysBusy = false;
+        }, 1500);
+        
+        const speech = option.speech;
+        const reaction = option.reaction;
+        
+        e.preventDefault();
+        $(".option__item").removeClass('active');
+        const $activeItem = $(`.option__item[data-key="${option.key}"]`).addClass('active');
+
+        let getStayOpen = $activeItem.data('stay-open');
+        let getCloseAll = $activeItem.data('close-all');
+        if (!getStayOpen) {
+          $(".choice__menu").fadeOut("150");
+          $(document).off('keydown');
+          $(document).off('keyup');
+          keysBusy = true;
+        }
+
+        $.post('https://envi-interact/selectOption', JSON.stringify({
+          menuID: data.menuID,
+          key: option.key,
+          selected: option.selected,
+          speech: speech,
+          closeAll: getCloseAll,
+          stayOpen: getStayOpen,
+          reaction: reaction
+        }));
+      }
+    });
+
+    $(document).off('keyup').on('keyup', function(e) {
+      const pressedKey = String.fromCharCode(e.which);
+      const option = data.options.find(opt => String(opt.key) === pressedKey);
+
+      keysPressed[pressedKey] = false;
+
+      if (option) {
+        const $activeItem = $(`.option__item[data-key="${option.key}"]`);
+        $activeItem.removeClass('active');
+      }
+    });
+
+    data.options.forEach(option => {
+      const optionElement = `
+        <div class="option__item" data-key="${option.key}" data-stay-open="${option.stayOpen || false}" data-close-all="${option.closeAll || false}">
+          <div class="option__key">${option.key}</div>
+          <div class="option__label">${option.label}</div>
         </div>
-      `;$(".choice__menu__options").append(n)}),e.options.forEach(t=>{t.canSee&&$.post("https://envi-interact/selectOption",JSON.stringify({menuID:e.menuID,key:t.key,checkcanSee:!0}),function(n){n===0&&$(`.option__item[data-key="${t.key}"]`).addClass("disabled")})})}function A(e){if(isTyping){console.warn("Blocked updateSpeech: typewriter animation already in progress");return}i=0,typingComplete=!1,keysBusy=!1,isTyping=!0,$(".option__item").addClass("disabled"),$(".slider__wrapper").find(".slider").prop("disabled",!0).addClass("locked"),$(".slider__wrapper").find(".slider__submit").prop("disabled",!0).addClass("locked");const t=`#text-${e.menuID}`;$(t).empty(),v(e.speech,()=>{typingComplete=!0,isTyping=!1,$(".option__item").removeClass("disabled"),$(".slider__wrapper").find(".slider").prop("disabled",!1).removeClass("locked"),$(".slider__wrapper").find(".slider__submit").prop("disabled",!1).removeClass("locked"),$.post("https://envi-interact/speechComplete",JSON.stringify({menuID:e.menuID}))},t,e.duration)}function E(e){let t=$(`.choice__menu[data-choice-menu="${e.menuID}"]`);if(t.length){let n=t.find(".slider__wrapper");if(n.length===0){t.append(`
-          <div class="slider__wrapper animate__animated animate__fadeInUp animate__faster" style="display: ${e.sliderState==="disabled"?"none":"block"}">
+      `;
+      $(".choice__menu__options").append(optionElement);
+    });
+
+    data.options.forEach(option => {
+      if (option.canSee) {
+        $.post('https://envi-interact/selectOption', JSON.stringify({
+          menuID: data.menuID,
+          key: option.key,
+          checkcanSee: true
+        }), function(response) {
+          if (response === 0) {
+            $(`.option__item[data-key="${option.key}"]`).addClass('disabled');
+          }
+        });
+      }
+    });
+
+  };
+
+  function updateSpeech(data) {
+    if (isTyping) {
+      console.warn('Blocked updateSpeech: typewriter animation already in progress');
+      return;
+    }
+    
+    i = 0;
+    typingComplete = false;
+    keysBusy = false;
+    isTyping = true;
+    $(".option__item").addClass('disabled');
+    $('.slider__wrapper').find(".slider").prop('disabled', true).addClass('locked');
+    $('.slider__wrapper').find(".slider__submit").prop('disabled', true).addClass('locked');
+    
+    const textElement = `#text-${data.menuID}`;
+  
+    $(textElement).empty();
+    
+    typeWriter(data.speech, () => {
+      typingComplete = true;
+      isTyping = false;
+      $(".option__item").removeClass('disabled');
+      $('.slider__wrapper').find(".slider").prop('disabled', false).removeClass('locked');
+      $('.slider__wrapper').find(".slider__submit").prop('disabled', false).removeClass('locked');
+      $.post('https://envi-interact/speechComplete', JSON.stringify({
+        menuID: data.menuID
+      }));
+    }, textElement, data.duration);
+  };
+
+  function useSlider(data) {
+    let $menu = $(`.choice__menu[data-choice-menu="${data.menuID}"]`);
+
+    if ($menu.length) {
+      
+      let $sliderWrapper = $menu.find('.slider__wrapper');
+
+      if ($sliderWrapper.length === 0) {
+        $menu.append(`
+          <div class="slider__wrapper animate__animated animate__fadeInUp animate__faster" style="display: ${data.sliderState === 'disabled' ? 'none' : 'block'}">
             <div class="overlay"></div>
             <div class="slider__container">
-              <input type="range" min="${e.min}" max="${e.max}" value="${e.sliderValue}" class="slider" id="myRange">
+              <input type="range" min="${data.min}" max="${data.max}" value="${data.sliderValue}" class="slider" id="myRange">
               <button class="slider__submit">submit</button>
             </div>
-            <div class="slider__content">${e.title} <span id="slider-value">${e.sliderValue}</span></div>
+            <div class="slider__content">${data.title} <span id="slider-value">${data.sliderValue}</span></div>
           </div>
-        `),e.sliderState==="locked"||!typingComplete?($(".slider__wrapper").find(".slider").prop("disabled",!0).addClass("locked"),$(".slider__wrapper").find(".slider__submit").prop("disabled",!0).addClass("locked")):($(".slider__wrapper").find(".slider").prop("disabled",!1).removeClass("locked"),$(".slider__wrapper").find(".slider__submit").prop("disabled",!1).removeClass("locked"));const s=()=>{const o=$(".slider__wrapper").find(".slider").val();$(".slider__wrapper").find("#slider-value").text(o)};$(".slider__wrapper").find(".slider").on("input",s),$(".slider__wrapper").find(".slider__submit").on("click",function(){let o=$(".slider__wrapper").find(".slider").val();$.post("https://envi-interact/sliderConfirm",JSON.stringify({menuID:e.menuID,sliderValue:o,oldValue:e.sliderValue,nextState:e.nextState})).done(function(r){r==="hideSlider"?($(".slider__wrapper").removeClass("animate__fadeInUp animate__faster").addClass("animate__fadeOutDown animate__faster"),setTimeout(()=>{$(".slider__wrapper").hide().removeClass("animate__fadeOutDown animate__faster")},500)):r==="lockSlider"?($(".slider__wrapper").find(".slider").prop("disabled",!0).addClass("locked"),$(".slider__wrapper").find(".slider__submit").prop("disabled",!0).addClass("locked")):r==="unlockSlider"&&($(".slider__wrapper").find(".slider").prop("disabled",!1).removeClass("locked"),$(".slider__wrapper").find(".slider__submit").prop("disabled",!1).removeClass("locked"))})})}else n.show().addClass("animate__fadeInUp animate__faster")}}function P(e){let t=$(`.choice__menu[data-choice-menu="${e.menuID}"]`);if(t.length){let n=t.find(".slider__wrapper");n.find(".slider").val(e.sliderValue),n.find("#slider-value").text(e.sliderValue)}}function T(e){$("body").fadeIn("150");let t=$(`.percentage__wrapper[data-percent-id="${e.percentID}"]`);if(t.length===0){let n,s;switch(e.position){case"top":n="tooltip-bottom",s="width: 0; height: 100%;";break;case"bottom":n="tooltip-top",s="width: 0; height: 100%;";break;case"left":n="tooltip-top-left",s="width: 100%; height: 0;";break;case"right":n="tooltip-top-right",s="width: 100%; height: 0;";break;default:n="tooltip-top-left",s="width: 100%; height: 0;";break}$("#container").append(`
-        <div class="percentage__wrapper ${e.position}" data-percent-id="${e.percentID}" style="display: none">
-          <div class="percentage__container ${n} tooltip-${e.tooltip}" data-tooltip="${e.title}">
-            <div class="percentage__inner--container" style="${s}"></div>
+        `);
+
+        if (data.sliderState === 'locked' || !typingComplete) {
+          $('.slider__wrapper').find(".slider").prop('disabled', true).addClass('locked');
+          $('.slider__wrapper').find(".slider__submit").prop('disabled', true).addClass('locked');
+
+        } else {
+          $('.slider__wrapper').find(".slider").prop('disabled', false).removeClass('locked');
+          $('.slider__wrapper').find(".slider__submit").prop('disabled', false).removeClass('locked');
+        };
+
+        const updateBubble = () => {
+          const value = $('.slider__wrapper').find(".slider").val();
+          $('.slider__wrapper').find("#slider-value").text(value);
+        };
+    
+        $('.slider__wrapper').find(".slider").on('input', updateBubble);
+
+        $('.slider__wrapper').find(".slider__submit").on('click', function() {
+          let newValue = $('.slider__wrapper').find(".slider").val();
+    
+          $.post('https://envi-interact/sliderConfirm', JSON.stringify({
+            menuID: data.menuID,
+            sliderValue: newValue,
+            oldValue: data.sliderValue,
+            nextState: data.nextState
+          })).done(function(res) {
+            if (res === 'hideSlider') {
+              $('.slider__wrapper')
+                .removeClass('animate__fadeInUp animate__faster')
+                .addClass('animate__fadeOutDown animate__faster');
+              setTimeout(() => {
+                $('.slider__wrapper').hide().removeClass('animate__fadeOutDown animate__faster');
+              }, 500);
+            } else if (res === 'lockSlider') {
+              $('.slider__wrapper').find(".slider").prop('disabled', true).addClass('locked');
+              $('.slider__wrapper').find(".slider__submit").prop('disabled', true).addClass('locked');
+
+            } else if (res === 'unlockSlider') {
+              $('.slider__wrapper').find(".slider").prop('disabled', false).removeClass('locked');
+              $('.slider__wrapper').find(".slider__submit").prop('disabled', false).removeClass('locked');
+            }
+          });
+        });
+      } else {
+        $sliderWrapper.show().addClass('animate__fadeInUp animate__faster');
+      }
+    }
+  };
+
+  function forceUpdateSlider(data) {
+    let $menu = $(`.choice__menu[data-choice-menu="${data.menuID}"]`);
+    if ($menu.length) {
+      let $sliderWrapper = $menu.find(".slider__wrapper");
+      $sliderWrapper.find(".slider").val(data.sliderValue);
+      $sliderWrapper.find("#slider-value").text(data.sliderValue);
+    }
+  };
+
+  function createPercentageBar(data) {
+    $("body").fadeIn("150");
+    let $percentageWrapper = $(`.percentage__wrapper[data-percent-id="${data.percentID}"]`);
+
+    if ($percentageWrapper.length === 0) {  
+      let positionClass;
+      let dimensionStyle;
+
+      switch (data.position) {
+        case 'top':
+          positionClass = 'tooltip-bottom';
+          dimensionStyle = `width: 0; height: 100%;`;
+          break;
+        case 'bottom':
+          positionClass = 'tooltip-top';
+          dimensionStyle = `width: 0; height: 100%;`;
+          break;
+        case 'left':
+          positionClass = 'tooltip-top-left';
+          dimensionStyle = `width: 100%; height: 0;`;
+          break;
+        case 'right':
+          positionClass = 'tooltip-top-right';
+          dimensionStyle = `width: 100%; height: 0;`;
+          break;
+        default:
+          positionClass = 'tooltip-top-left';
+          dimensionStyle = `width: 100%; height: 0;`;
+          break;
+      }
+  
+      $("#container").append(`
+        <div class="percentage__wrapper ${data.position}" data-percent-id="${data.percentID}" style="display: none">
+          <div class="percentage__container ${positionClass} tooltip-${data.tooltip}" data-tooltip="${data.title}">
+            <div class="percentage__inner--container" style="${dimensionStyle}"></div>
           </div>
         </div>
-      `),t=$(`.percentage__wrapper[data-percent-id="${e.percentID}"]`),t.fadeIn("150",function(){const o=e.position==="left"||e.position==="right"?"height":"width",r=t.find(".percentage__inner--container");x(r,e.percentage,o,e.colors)}),$(document).on("keydown.percentageBar",function(o){o.which===27&&(o.preventDefault(),b())})}else{t.show();const n=e.position==="left"||e.position==="right"?"height":"width",s=t.find(".percentage__inner--container");x(s,e.percentage,n,e.colors),t.find(".percentage__container").attr("data-tooltip",`${e.title}`).removeClass("tooltip-none tooltip-hover tooltip-always").addClass(`tooltip-${e.tooltip}`)}}function x(e,t,n,s){let o;t<=24?o=s.c1||"red":t<=75?o=s.c2||"#FFC000":o=s.c3||"green",e.css("background-color",o),e.css(n,`${t}%`)}function H(e){isTyping=!1,typingComplete=!1,keysBusy=!1,keysPressed={},$(document).off("keydown"),$(document).off("keyup"),$(".option__item").off("click");let t=$(`.choice__menu[data-choice-menu="${e.menuID}"]`),n=$(`.percentage__wrapper[data-percent-id="${e.percentID}"]`);t.length&&(t.fadeOut("150"),$(".bubble__chat--wrapper").fadeOut("150",function(){$(this).find("#text").empty()})),n.length&&n.fadeOut("150"),$.post("https://envi-interact/close",JSON.stringify({menuID:e.menuID}))}function L(e){if(!e||!e.menuID)return;isTyping=!1,typingComplete=!1,keysPressed={},$(document).off("keydown"),$(document).off("keyup"),$(".option__item").off("click");let t=$(`.choice__menu[data-choice-menu="${e.menuID}"]`),n=$(`.percentage__wrapper[data-percent-id="${e.percentID}"]`);t.fadeOut("150"),$(".bubble__chat--wrapper").fadeOut("150",function(){$(this).find("#text").empty()}),n.length&&n.fadeOut("150")}const C={screenLiftY:-.022,translateY:-103},p={default:{fill:"#ffffff",border:"#1a1a1a",text:"#141414"},soft:{fill:"#f8f9fb",border:"#3d4451",text:"#1f2430"},dark:{fill:"#25272c",border:"#5a6069",text:"#e8eaed"},success:{fill:"#ecfdf3",border:"#067647",text:"#054f31"},warning:{fill:"#fffaeb",border:"#b54708",text:"#7a2e0e"},danger:{fill:"#fef3f2",border:"#b42318",text:"#7a271a"},info:{fill:"#eff8ff",border:"#175cd3",text:"#1849a9"}};function m(e,t){if(!e||typeof e!="string")return t;const n=e.trim();return/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(n)?n:t}function N(e){const t=e.preset||"default",n=p[t]||p.default;return{fill:m(e.fill,n.fill),border:m(e.border,n.border),text:m(e.textColor,n.text),preset:t}}function f(e){return String(e).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}function S(e,t){const n=f(e||p.default.fill),s=f(t||p.default.border);return`<svg class="ped-bubble__shape" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true"><path fill="${n}" stroke="${s}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" d="M34 18 H166 Q182 18 182 34 V66 Q182 82 166 82 H118 L100 112 L82 82 H34 Q18 82 18 66 V34 Q18 18 34 18 Z"/></svg>`}function D(e,t){const n=f(e||p.default.fill),s=f(t||p.default.border);return`<svg class="ped-bubble__shape" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true"><path fill="${n}" stroke="${s}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" d="M28 24 C28 14 44 8 62 8 H138 C156 8 172 14 172 24 C184 24 192 34 192 46 C192 58 184 68 172 68 C172 82 158 92 138 92 H62 C42 92 28 82 28 68 C16 68 8 58 8 46 C8 34 16 24 28 24 Z"/><circle cx="100" cy="108" r="11" fill="${n}" stroke="${s}" stroke-width="3"/><circle cx="100" cy="128" r="7" fill="${n}" stroke="${s}" stroke-width="3"/></svg>`}function V(e){return $("#ped-bubbles .ped-bubble").filter(function(){return String($(this).attr("data-id"))===String(e)}).first()}function j(e){return String(e||"").replace(/([^\s\u00A0])([!,.;:?…]+)/g,"$1\u2060$2")}function F(e){const t=String(e||"").trim();return!t||/\s/.test(t)?!1:t.replace(/\p{Extended_Pictographic}/gu,"").replace(/[\uFE0F\u200D]/g,"").length===0&&t.length<=12}function J(e){const t=e.find(".ped-bubble__inner"),n=e.find(".ped-bubble__text"),s=e.hasClass("ped-bubble--thought"),o=n.text()||"",r=F(o),d=/\p{Extended_Pictographic}/u.test(o);e.toggleClass("ped-bubble--emoji-only",r),n.toggleClass("ped-bubble__text--emoji-only",r);const l=r?Math.min(window.innerWidth*.1,140):Math.min(window.innerWidth*.16,240),a=window.innerWidth*(r?.088:d?.085:.075),c=window.innerWidth*(r?.02:.034),u=window.innerHeight*(r?.014:.024),h=window.innerHeight*(r?s?.048:.034:s?.082:.062);n.css({width:`${l}px`,maxWidth:`${l}px`,margin:"0 auto",whiteSpace:r?"nowrap":"normal"});let g=l,y=n[0].scrollHeight;n.css({width:"max-content",maxWidth:`${l}px`});const I=n[0].scrollWidth;I<l?(g=I,n.css({width:`${Math.ceil(g)}px`,maxWidth:`${l}px`,whiteSpace:"nowrap"}),y=n[0].scrollHeight):(n.css({width:`${l}px`,maxWidth:`${l}px`,whiteSpace:"normal"}),y=n[0].scrollHeight);let O=Math.max(g+c*2,a),_=y+u+h;t.css({width:`${Math.ceil(O)}px`,height:`${Math.ceil(_)}px`,padding:`${Math.ceil(u)}px ${Math.ceil(c)}px ${Math.ceil(h)}px`,boxSizing:"border-box"});const B=Math.ceil(O-c*2);n.css({width:`${B}px`,maxWidth:`${B}px`});for(let M=0;M<6;M+=1){const z=_-u-h;if(n[0].scrollHeight<=z)break;_=n[0].scrollHeight+u+h+6,t.css({height:`${Math.ceil(_)}px`})}}function U(e){return{x:e.x||.5,y:Math.max(0,Math.min(1,(e.y||0)+C.screenLiftY))}}function R(e,t){const n=Number(t.scale)||1;e.css("transform",`translate(-50%, ${C.translateY}%) scale(${n.toFixed(3)})`)}function Y(e,t){const n=U(t);e.css({left:`${n.x*100}%`,top:`${n.y*100}%`,display:"block"}),R(e,t)}function K(e,t){const n=String(t.id),s=t.type==="thought"?"thought":"speech",o=N(t),r=t.text||"",d=[s,o.fill,o.border,o.text,o.preset,r].join("|");if(!e.length){const l=s==="thought"?D(o.fill,o.border):S(o.fill,o.border);e=$(`<div class="ped-bubble ped-bubble--${s}" data-id="${n}" data-preset="${o.preset}"><div class="ped-bubble__inner">${l}<div class="ped-bubble__text"></div></div></div>`),$("#ped-bubbles").append(e)}if(e.attr("data-content-key")!==d){e.hasClass(`ped-bubble--${s}`)||e.removeClass("ped-bubble--speech ped-bubble--thought").addClass(`ped-bubble--${s}`),e.attr("data-content-key",d),e.attr("data-preset",o.preset);const l=s==="thought"?D(o.fill,o.border):S(o.fill,o.border);e.find(".ped-bubble__shape").replaceWith(l),e.find(".ped-bubble__text").css("color",o.text).text(j(r)),J(e)}return Y(e,t),e}function Q(e){const t=e.bubbles||[],n=new Set(t.map(s=>String(s.id)));$("#ped-bubbles .ped-bubble").each(function(){const s=String($(this).attr("data-id"));n.has(s)||$(this).remove()}),t.forEach(s=>{const o=String(s.id),r=V(o);K(r,s)})}function b(){isTyping=!1,typingComplete=!1,keysBusy=!1,keysPressed={},$(document).off("keydown"),$(document).off("keyup"),$(".option__item").off("click"),$(".choice__menu").fadeOut("150"),$(".percentage__wrapper").fadeOut("150"),$(".bubble__chat--wrapper").fadeOut("150",function(){$(this).find("#text").empty()}),$.post("https://envi-interact/closeAll",JSON.stringify({}))}$(document).on("keydown",function(e){e.which===27&&b()}),window.addEventListener("message",function(e){let t=e?.data;switch(t.action==="openChoiceMenu"&&(console.log("Received openChoiceMenu with",t.options?.length||0,"options:"),t.options?.forEach((n,s)=>{console.log("Option",s,"- key:",n.key,"label:",n.label)})),t.action){case"openChoiceMenu":w(t);break;case"openPedMenu":w(t);break;case"updateSpeech":A(t);break;case"useSlider":E(t);break;case"forceUpdateSlider":P(t);break;case"closeMenu":H(t);break;case"percentageBar":T(t);break;case"updatePercentageBar":updatePercentageBar(t);break;case"syncPedBubbles":Q(t);break;default:break}})});
+      `);
+
+      $percentageWrapper = $(`.percentage__wrapper[data-percent-id="${data.percentID}"]`);
+  
+      $percentageWrapper.fadeIn("150", function() {
+        const dimension = (data.position === 'left' || data.position === 'right') ? 'height' : 'width';
+        const $innerContainer = $percentageWrapper.find('.percentage__inner--container');
+        updateColor($innerContainer, data.percentage, dimension, data.colors);
+      });
+
+      $(document).on('keydown.percentageBar', function(e) {
+        if (e.which === 27) {
+          e.preventDefault();
+          closeAllMenus();
+        }
+      });
+    } else {
+      $percentageWrapper.show();
+      const dimension = (data.position === 'left' || data.position === 'right') ? 'height' : 'width';
+      const $innerContainer = $percentageWrapper.find('.percentage__inner--container');
+      updateColor($innerContainer, data.percentage, dimension, data.colors);
+      $percentageWrapper.find('.percentage__container')
+        .attr('data-tooltip', `${data.title}`)
+        .removeClass('tooltip-none tooltip-hover tooltip-always')
+        .addClass(`tooltip-${data.tooltip}`);
+    }
+  };
+
+  function updateColor($element, percentage, dimension, colors) {
+    let color;
+    if (percentage <= 24) {
+        color = colors.c1 || 'red';
+    } else if (percentage <= 75) {
+        color = colors.c2 || '#FFC000';
+    } else {
+        color = colors.c3 || 'green';
+    }
+
+    $element.css('background-color', color);
+    $element.css(dimension, `${percentage}%`);
+  };
+
+  function closeMenu(data) {
+    isTyping = false;
+    typingComplete = false;
+    keysBusy = false;
+    keysPressed = {};
+    
+    $(document).off('keydown');
+    $(document).off('keyup');
+    $(".option__item").off('click');
+    
+    let $menu = $(`.choice__menu[data-choice-menu="${data.menuID}"]`);
+    let $percentage = $(`.percentage__wrapper[data-percent-id="${data.percentID}"]`);
+
+    if ($menu.length) {
+        $menu.fadeOut("150");
+        $(".bubble__chat--wrapper").fadeOut("150", function() {
+            $(this).find('#text').empty();
+        });
+    }
+
+    if ($percentage.length) {
+      $percentage.fadeOut("150");
+    }
+
+    $.post('https://envi-interact/close', JSON.stringify({ menuID: data.menuID }));
+  };
+
+  function closeMenuInternal(data) {
+    if (!data || !data.menuID) {
+      return;
+    }
+    
+    isTyping = false;
+    typingComplete = false;
+    keysPressed = {};
+    
+    $(document).off('keydown');
+    $(document).off('keyup');
+    $(".option__item").off('click');
+    
+    let $menu = $(`.choice__menu[data-choice-menu="${data.menuID}"]`);
+    let $percentage = $(`.percentage__wrapper[data-percent-id="${data.percentID}"]`);
+        $menu.fadeOut("150");
+        $(".bubble__chat--wrapper").fadeOut("150", function() {
+            $(this).find('#text').empty();
+        });
+
+    if ($percentage.length) {
+      $percentage.fadeOut("150");
+    }
+    
+  };
+
+
+  function closeAllMenus() {
+    isTyping = false;
+    typingComplete = false;
+    keysBusy = false;
+    keysPressed = {};
+    
+    $(document).off('keydown');
+    $(document).off('keyup');
+    $(".option__item").off('click');
+    
+    $(".choice__menu").fadeOut("150");
+    $(".percentage__wrapper").fadeOut("150");
+    $(".bubble__chat--wrapper").fadeOut("150", function() {
+        $(this).find('#text').empty();
+    });
+
+    $.post('https://envi-interact/closeAll', JSON.stringify({}));
+  }
+
+  $(document).on('keydown', function(e) {
+      if (e.which === 27) {
+        closeAllMenus();
+      }
+  });
+
+  window.addEventListener('message', function(e) {
+    let data = e?.data;
+
+    // Debug logging
+    if (data.action === 'openChoiceMenu') {
+      console.log('Received openChoiceMenu with', data.options?.length || 0, 'options:');
+      data.options?.forEach((opt, i) => {
+        console.log('Option', i, '- key:', opt.key, 'label:', opt.label);
+      });
+    }
+
+    switch (data.action) {
+      case "openChoiceMenu":
+        createChoiceMenu(data);
+        break;
+      case "openPedMenu":
+        createChoiceMenu(data);
+        break;
+      case "updateSpeech":
+        updateSpeech(data);
+        break;  
+      case "useSlider":
+        useSlider(data);
+        break;
+      case "forceUpdateSlider":
+        forceUpdateSlider(data);
+        break;
+      case "closeMenu":
+        closeMenu(data);
+        break;
+      case "percentageBar":
+        createPercentageBar(data);
+        break;
+      case "updatePercentageBar":
+        updatePercentageBar(data);
+        break;
+      default:
+        // console.log(data);
+        break;
+    }
+  });
+})
